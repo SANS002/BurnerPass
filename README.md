@@ -194,7 +194,7 @@ Create a `.env` file in the project root:
 
 ```env
 DJANGO_SECRET_KEY=your-django-secret-key
-FERNET_KEY=your-generated-fernet-key
+FERNET_SECRET_KEY=your-generated-fernet-key
 ```
 
 Never commit your `.env` file or encryption key to GitHub.
