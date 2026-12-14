@@ -1,27 +1,25 @@
-
 import 'package:flutter/material.dart';
 
+import '../models/secret.dart';
 import '../services/secret_api_service.dart';
 import 'share_secret_screen.dart';
+import 'lookup_secret_screen.dart';
 
 class CreateSecretScreen extends StatefulWidget {
   const CreateSecretScreen({super.key});
 
   @override
-  State<CreateSecretScreen> createState() =>
-      _CreateSecretScreenState();
+  State<CreateSecretScreen> createState() => _CreateSecretScreenState();
 }
 
 class _CreateSecretScreenState extends State<CreateSecretScreen> {
-  final TextEditingController _secretController =
-      TextEditingController();
+  final TextEditingController _secretController = TextEditingController();
 
   final _formKey = GlobalKey<FormState>();
 
-  int _selectedTtl = 24;
-
   final SecretApiService _apiService = SecretApiService();
 
+  int _selectedTtl = 24;
   bool _isLoading = false;
 
   @override
@@ -30,10 +28,89 @@ class _CreateSecretScreenState extends State<CreateSecretScreen> {
     super.dispose();
   }
 
+  Future<void> _createSecret() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final secret = await _apiService.createSecret(
+        secretText: _secretController.text.trim(),
+        ttlHours: _selectedTtl,
+      );
+
+      if (!mounted) return;
+
+      _openShareScreen(secret);
+    } catch (error) {
+      if (!mounted) return;
+
+      _showError(error.toString());
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  void _openShareScreen(Secret secret) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ShareSecretScreen(
+          secret: secret,
+        ),
+      ),
+    );
+  }
+
+  void _openLookupScreen() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const LookupSecretScreen(),
+      ),
+    );
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF101827),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF101827),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back,
+            color: Colors.white,
+          ),
+          onPressed: () {
+            Navigator.pop(context);
+          },
+        ),
+        title: const Text(
+          'Create Secret',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -47,15 +124,15 @@ class _CreateSecretScreenState extends State<CreateSecretScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    const Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.local_fire_department,
                           color: Colors.orange,
                           size: 35,
                         ),
-                        const SizedBox(width: 10),
-                        const Text(
+                        SizedBox(width: 10),
+                        Text(
                           'BurnerPass',
                           style: TextStyle(
                             fontSize: 24,
@@ -110,10 +187,10 @@ class _CreateSecretScreenState extends State<CreateSecretScreen> {
                         ),
                       ),
                       validator: (value) {
-                        if (value == null ||
-                            value.trim().isEmpty) {
+                        if (value == null || value.trim().isEmpty) {
                           return 'Please enter a secret';
                         }
+
                         return null;
                       },
                     ),
@@ -174,66 +251,35 @@ class _CreateSecretScreenState extends State<CreateSecretScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        
-onPressed: _isLoading
-    ? null
-    : () async {
-        if (!_formKey.currentState!.validate()) {
-          return;
-        }
-
-        setState(() {
-          _isLoading = true;
-        });
-
-        try {
-          final secret = await _apiService.createSecret(
-            secretText: _secretController.text.trim(),
-            ttlHours: _selectedTtl,
-          );
-
-          if (!mounted) return;
-
-          debugPrint('Secret ID: ${secret.secretId}');
-          debugPrint('Burn URL: ${secret.burnUrl}');
-          debugPrint('Deep Link: ${secret.deepLink}');
-          debugPrint('Expires At: ${secret.expiresAt}');
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Secret created successfully!'),
-            ),
-          );
-        } catch (error) {
-          if (!mounted) return;
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(error.toString()),
-            ),
-          );
-        } finally {
-          if (mounted) {
-            setState(() {
-              _isLoading = false;
-            });
-          }
-        }
-      },
-      child: _isLoading
-    ? const CircularProgressIndicator(
-        color: Colors.white,
-      )
-    : const Text(
-        'Create Secret',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+                        onPressed: _isLoading ? null : _createSecret,
+                        child: _isLoading
+                            ? const CircularProgressIndicator(
+                                color: Colors.white,
+                              )
+                            : const Text(
+                                'Create Secret',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 20),
+                    Center(
+                      child: TextButton(
+                        onPressed: _openLookupScreen,
+                        child: const Text(
+                          'Already have a Secret ID? Retrieve it',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white54,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
                     const Center(
                       child: Text(
                         'Your secret is encrypted and self-destructs.',

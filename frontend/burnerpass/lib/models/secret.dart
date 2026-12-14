@@ -1,4 +1,3 @@
-
 class Secret {
   final String secretId;
   final String burnUrl;
