@@ -1,57 +1,94 @@
-# BurnerPass
+# BurnerPass 🔥
 
-**Self-destructing credential sharing API built with Django REST Framework and Flutter.**
+**Self-destructing secret sharing application built with Django REST Framework and Flutter.**
 
-BurnerPass is an ephemeral secret-sharing application that allows users to share sensitive information through single-use links.
+[![Live App](https://img.shields.io/badge/Live%20App-BurnerPass-orange)](https://burnerpass.web.app/)
+[![Backend](https://img.shields.io/badge/Backend-Django%20REST-green)](https://burner-pass.vercel.app/)
 
-Instead of leaving API keys, temporary passwords, SSH tokens, or recovery codes in chat histories and email threads, BurnerPass encrypts secrets and makes them available for a limited time. Once a secret is accessed, it is marked as burned and cannot be retrieved again through the API.
+BurnerPass is an ephemeral secret-sharing application that allows users to share sensitive information through a single-use access flow.
+
+Instead of leaving API keys, temporary passwords, SSH tokens, or recovery codes in chat histories and email threads, BurnerPass encrypts secrets before storing them and makes them available for a limited time. Once successfully consumed, a secret cannot be retrieved again through the API.
+
+**Live application:** https://burnerpass.web.app/
+
+---
+
+## Screenshots
+
+### Home
+
+![BurnerPass Home](screenshots/home.jpeg)
+
+### Create a Secret
+
+![Create Secret](screenshots/create.jpeg)
+
+### Secret Access
+
+![Try Reveal](screenshots/try_reveal.jpeg)
+
+### Burned Secret
+
+![Burned Secret](screenshots/burned.jpeg)
+
+---
 
 ## Features
 
 - **Encrypted Secret Storage:** Encrypts sensitive payloads using Fernet before storing them in the database.
-- **Single-Use Secret Access:** Secrets can be revealed only once through the burn endpoint.
+- **Single-Use Secret Access:** Secrets can be consumed only once through the burn endpoint.
 - **Configurable Expiration:** Set a time-to-live (TTL) between 1 and 168 hours.
 - **Atomic Secret Consumption:** Uses database transactions and row locking to prevent concurrent requests from successfully consuming the same secret.
-- **Non-Destructive Status Check:** Allows clients to check secret availability without consuming it.
-- **Ciphertext Clearing:** Clears the stored ciphertext after successful secret consumption.
+- **Non-Destructive Status Check:** Check whether a secret is available without consuming it.
+- **Ciphertext Clearing:** Clears the stored ciphertext after successful consumption.
 - **Automated Cleanup:** Includes a Django management command to remove expired and burned records.
-- **Mobile Deep Links:** Generates shareable API URLs and Flutter deep links from the backend.
+- **Flutter Web Interface:** Provides a user interface for creating and managing secret-sharing flows.
+
+## Live Deployment
+
+| Component | Platform | URL |
+|---|---|---|
+| Frontend | Firebase Hosting | https://burnerpass.web.app/ |
+| Backend API | Vercel | https://burner-pass.vercel.app/ |
+| Source Code | GitHub | https://github.com/SANS002/BurnerPass |
 
 ## System Architecture
 
 ```text
-        FLUTTER CLIENT
-     (Dart + Provider)
-              |
-              | REST / JSON
-              |
-              v
-       DJANGO REST API
-              |
-      +-------+--------+
-      |                |
-      v                v
-   Fernet          PostgreSQL
-  Encryption       / SQLite
-      |
-      v
- Encrypted Secret
-   (Ciphertext)
+             FLUTTER WEB CLIENT
+                  (Dart)
+                    |
+                    | REST / JSON
+                    |
+                    v
+             DJANGO REST API
+                    |
+             +------+------+
+             |             |
+             v             v
+        Fernet         PostgreSQL
+      Encryption       / SQLite
+             |
+             v
+       Encrypted Secret
+          Ciphertext
 ```
 
 ### Secret Lifecycle
 
 1. The sender submits a secret and expiration time.
-2. The backend encrypts the secret using Fernet.
-3. The encrypted payload and metadata are stored in the database.
-4. The backend generates a unique secret ID and shareable links.
-5. The recipient checks the secret's availability.
-6. The recipient submits a burn request.
-7. The backend locks the database record, decrypts the secret, clears the stored ciphertext, and marks it as burned.
+2. The Flutter application sends the request to the Django REST API.
+3. The backend encrypts the secret using Fernet.
+4. The encrypted payload and metadata are stored in the database.
+5. The backend generates a unique secret ID and associated links.
+6. The recipient checks the secret's availability.
+7. The recipient submits a burn request.
+8. The backend locks the database record, decrypts the secret, clears the stored ciphertext, and marks it as burned.
+9. Subsequent access attempts are rejected.
 
 ## Cryptography
 
-BurnerPass uses the `cryptography` Python package and its Fernet implementation for symmetric authenticated encryption.
+BurnerPass uses the Python `cryptography` package and its Fernet implementation for symmetric authenticated encryption.
 
 ### How Fernet Works
 
@@ -61,20 +98,9 @@ Fernet provides:
 - HMAC-SHA256 authentication to detect tampering.
 - A timestamp embedded in the encrypted token.
 
-The same secret key is used for both encryption and decryption.
+The same Fernet key is used for encryption and decryption.
 
-### `app/crypto.py`
-
-The cryptography module separates encryption logic from the API views.
-
-It provides helper functions such as:
-
-```python
-encrypt_secret(plaintext)
-decrypt_secret(ciphertext)
-```
-
-**Encryption flow:**
+### Encryption Flow
 
 ```text
 Plaintext Secret
@@ -89,7 +115,7 @@ Encrypted Token
 Database Storage
 ```
 
-**Decryption flow:**
+### Decryption Flow
 
 ```text
 Stored Ciphertext
@@ -98,15 +124,15 @@ Stored Ciphertext
 Fernet Decryption
        |
        v
-Plaintext Secret
+Return Plaintext
        |
        v
-Return to Recipient
+Clear Stored Ciphertext
 ```
 
 The Fernet key is loaded from an environment variable rather than hardcoded into the application.
 
-> Fernet encryption protects stored payloads, but the encryption key must remain secret. If the key is compromised, stored ciphertext may be decrypted.
+**Security note:** If the encryption key is compromised, stored ciphertext may be decrypted. Keep the key private and never commit it to GitHub.
 
 ## Tech Stack
 
@@ -115,117 +141,28 @@ The Fernet key is loaded from an environment variable rather than hardcoded into
 | Backend | Python, Django |
 | API | Django REST Framework |
 | Cryptography | Fernet |
-| Database | SQLite, PostgreSQL |
+| Database | PostgreSQL, SQLite |
 | Frontend | Flutter, Dart |
 | State Management | Provider |
 | API Communication | HTTP, JSON |
-
-## Project Structure
-
-```text
-burnerpass/
-├── manage.py
-├── requirements.txt
-├── .env
-├── config/
-│   ├── settings.py
-│   ├── urls.py
-│   └── wsgi.py
-└── app/
-    ├── crypto.py
-    ├── models.py
-    ├── serializers.py
-    ├── urls.py
-    ├── views.py
-    └── management/
-        └── commands/
-            └── purge_expired.py
-```
-
-| File | Responsibility |
-|---|---|
-| `crypto.py` | Fernet encryption and decryption |
-| `models.py` | Secret database model |
-| `serializers.py` | Request validation and response serialization |
-| `views.py` | API endpoints and secret lifecycle |
-| `urls.py` | API route configuration |
-| `purge_expired.py` | Expired secret cleanup |
-
-## Installation
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/SANS002/burnerpass.git
-cd burnerpass
-```
-
-### 2. Create a virtual environment
-
-Linux / macOS:
-
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
-Windows:
-
-```bash
-python -m venv venv
-venv\Scripts\activate
-```
-
-### 3. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Configure environment variables
-
-Generate a Fernet key:
-
-```bash
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-```
-
-Create a `.env` file in the project root:
-
-```env
-DJANGO_SECRET_KEY=your-django-secret-key
-FERNET_SECRET_KEY=your-generated-fernet-key
-```
-
-Never commit your `.env` file or encryption key to GitHub.
-
-### 5. Apply migrations
-
-```bash
-python manage.py makemigrations
-python manage.py migrate
-```
-
-### 6. Start the development server
-
-```bash
-python manage.py runserver
-```
-
-The API will be available at:
-
-```text
-http://127.0.0.1:8000/
-```
+| Frontend Hosting | Firebase Hosting |
+| Backend Hosting | Vercel |
+| Version Control | Git, GitHub |
 
 ## API Reference
+
+Base URL:
+
+```text
+https://burner-pass.vercel.app/api/v1
+```
 
 ### 1. Create a Secret
 
 **Endpoint**
 
 ```http
-POST /api/v1/secrets/create/
+POST /secrets/create/
 ```
 
 **Request**
@@ -244,12 +181,14 @@ POST /api/v1/secrets/create/
 ```json
 {
   "secret_id": "550e8400-e29b-41d4-a716-446655440000",
-  "burn_url": "http://127.0.0.1:8000/api/v1/secrets/550e8400-e29b-41d4-a716-446655440000/burn/",
-  "deep_link": "burnerpass://reveal/550e8400-e29b-41d4-a716-446655440000",
-  "expires_at": "2026-11-25T10:30:00Z",
-  "message": "Secret encrypted and stored."
+  "burn_url": "https://burner-pass.vercel.app/api/v1/secrets/550e8400-e29b-41d4-a716-446655440000/burn/",
+  "deep_link": "burnerpass://burn?url=...",
+  "expires_at": "2026-12-14T15:42:33.711610Z",
+  "message": "secret encrypted and stored"
 }
 ```
+
+The example ID and expiration are illustrative. The API generates these values.
 
 ### 2. Check Secret Status
 
@@ -258,16 +197,16 @@ Checks whether a secret is available without consuming it.
 **Endpoint**
 
 ```http
-GET /api/v1/secrets/<uuid:secret_id>/status/
+GET /secrets/<secret_id>/status/
 ```
 
-**Response — 200 OK**
+**Example response**
 
 ```json
 {
   "id": "550e8400-e29b-41d4-a716-446655440000",
   "is_accessible": true,
-  "expires_at": "2026-11-25T10:30:00Z"
+  "expires_at": "2026-12-15T15:42:33Z"
 }
 ```
 
@@ -280,10 +219,10 @@ Consumes the secret and returns its plaintext value.
 **Endpoint**
 
 ```http
-POST /api/v1/secrets/<uuid:secret_id>/burn/
+POST /secrets/<secret_id>/burn/
 ```
 
-**Response — 200 OK**
+**Example response**
 
 ```json
 {
@@ -293,6 +232,106 @@ POST /api/v1/secrets/<uuid:secret_id>/burn/
 ```
 
 Returns `410 Gone` if the secret has expired or has already been consumed.
+
+## Installation and Setup
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/SANS002/BurnerPass.git
+cd BurnerPass
+```
+
+### 2. Backend Setup
+
+Navigate to the backend directory:
+
+```bash
+cd backend
+```
+
+Create a virtual environment:
+
+**Windows**
+
+```powershell
+python -m venv venv
+venv\Scripts\activate
+```
+
+**Linux / macOS**
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Configure Environment Variables
+
+Generate a Fernet key:
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Configure the required environment variables in your local `.env` file:
+
+```env
+DJANGO_SECRET_KEY=your-django-secret-key
+FERNET_SECRET_KEY=your-generated-fernet-key
+```
+
+Never commit your `.env` file or encryption key to GitHub.
+
+### 4. Apply Database Migrations
+
+```bash
+python manage.py migrate
+```
+
+### 5. Start the Backend
+
+```bash
+python manage.py runserver
+```
+
+The local API will be available at:
+
+```text
+http://127.0.0.1:8000/
+```
+
+### 6. Flutter Frontend Setup
+
+Open another terminal and navigate to the Flutter project:
+
+```bash
+cd frontend/burnerpass
+```
+
+Install dependencies:
+
+```bash
+flutter pub get
+```
+
+Run the application:
+
+```bash
+flutter run -d chrome
+```
+
+Build the production web application:
+
+```bash
+flutter build web --release
+```
 
 ## Database Maintenance
 
@@ -304,23 +343,39 @@ Run manually:
 python manage.py purge_expired
 ```
 
-The command can also be scheduled using cron or another task scheduler.
+The command can be scheduled using cron or another task scheduler.
 
 ## Security Considerations
 
 - Secret payloads are encrypted before database storage.
 - The Fernet key is stored separately from the database.
-- Secret IDs are generated using UUIDv4.
+- Secret IDs are generated using UUIDs.
 - Database transactions and row locking help prevent concurrent secret consumption.
 - The status endpoint does not reveal the secret.
 - Ciphertext is cleared after successful consumption.
+- Production communication should use HTTPS.
 
-**Important:** BurnerPass is designed to minimize the persistence of sensitive data. Clearing ciphertext from a database record does not guarantee secure physical erasure from database files, backups, logs, or memory. Production deployments should use PostgreSQL for reliable row locking and configure HTTPS, secure key management, restricted logging, and appropriate database access controls.
+**Important:** Clearing ciphertext from a database record does not guarantee secure physical erasure from database files, backups, logs, or memory. Production deployments should use reliable database locking, secure key management, restricted logging, rate limiting, and appropriate database access controls.
 
 ## Future Improvements
 
+- Complete and test Flutter deep-link handling.
 - Add automated tests for concurrent burn requests.
-- Add rate limiting and abuse protection.
-- Improve secret expiration and cleanup scheduling.
-- Add production deployment configuration.
-- Complete Flutter deep-link handling and secret reveal flow.
+- Implement rate limiting and abuse protection.
+- Improve automated expiration and cleanup scheduling.
+- Add monitoring and error logging.
+- Improve mobile application support.
+
+## Author
+
+**Santhosh K**
+
+B.E. Computer Science and Engineering
+
+- GitHub: https://github.com/SANS002
+- Project: https://github.com/SANS002/BurnerPass
+- Live App: https://burnerpass.web.app/
+
+---
+
+**BurnerPass — Share sensitive information. Keep it temporary.** 🔥
