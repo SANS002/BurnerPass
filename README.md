@@ -10,26 +10,12 @@ BurnerPass is an ephemeral secret-sharing application that allows users to share
 Instead of leaving API keys, temporary passwords, SSH tokens, or recovery codes in chat histories and email threads, BurnerPass encrypts secrets before storing them and makes them available for a limited time. Once successfully consumed, a secret cannot be retrieved again through the API.
 
 **Live application:** https://burnerpass.web.app/
-
+ 
 ---
 
 ## Screenshots
 
-### Home
-
-![BurnerPass Home](screenshots/home.jpeg)
-
-### Create a Secret
-
-![Create Secret](screenshots/create.jpeg)
-
-### Secret Access
-
-![Try Reveal](screenshots/try_reveal.jpeg)
-
-### Burned Secret
-
-![Burned Secret](screenshots/burned.jpeg)
+<table>   <tr>     <td align="center">       <img src="screenshots/home.jpeg" width="420" alt="BurnerPass Home"/>       <br/>       <b>Home Screen</b>     </td>     <td align="center">       <img src="screenshots/create.jpeg" width="420" alt="Create Secret"/>       <br/>       <b>Create Secret</b>     </td>   </tr>   <tr>     <td align="center">       <img src="screenshots/try_reveal.jpeg" width="420" alt="Try Reveal"/>       <br/>       <b>Try Reveal</b>     </td>     <td align="center">       <img src="screenshots/burned.jpeg" width="420" alt="Burned Secret"/>       <br/>       <b>Burned Secret</b>     </td>   </tr> </table>
 
 ---
 
