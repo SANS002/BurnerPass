@@ -352,12 +352,6 @@ The command can be scheduled using cron or another task scheduler.
 - Add monitoring and error logging.
 - Improve mobile application support.
 
-## Author
-
-**Santhosh K**
-
-B.E. Computer Science and Engineering
-
 - GitHub: https://github.com/SANS002
 - Project: https://github.com/SANS002/BurnerPass
 - Live App: https://burnerpass.web.app/
